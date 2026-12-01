@@ -16,7 +16,9 @@ struct Day01: AdventDay {
     }
     
     func part2() -> Any {
-        false
+        let numbers = calculateFrequency()
+        let least = numbers.sorted { $0.value < $1.value }.prefix(3).map(\.key)
+        return least.reduce(1, *)
     }
     
     // MARK: - Private
