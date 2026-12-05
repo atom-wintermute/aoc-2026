@@ -1,4 +1,5 @@
 import Algorithms
+import Foundation
 
 struct Day05: AdventDay {
     var data: String
@@ -19,36 +20,7 @@ struct Day05: AdventDay {
     }
     
     func part1() -> Any {
-        var buttons: [Button] = []
-        for raw in buttonsRaw {
-            switch raw.filter({ $0 != "\n" }) {
-            case "[oct]":
-                buttons.append(.oct)
-            case "[bksp]":
-                buttons.append(.bksp)
-            default:
-                if raw.count == 3 {
-                    buttons.append(.number(value: Int(raw.dropFirst().dropLast())!))
-                } else if raw.count == 6 {
-                    buttons.append(.move(
-                        left: raw[1].wholeNumberValue!,
-                        right: raw[4].wholeNumberValue!
-                    ))
-                } else if raw.count == 4 {
-                    if raw[1] == "*" {
-                        buttons.append(.multiply(value: raw[2].wholeNumberValue!))
-                    } else if raw[1] == "/" {
-                        buttons.append(.divide(value: raw[2].wholeNumberValue!))
-                    } else {
-                        fatalError()
-                    }
-                } else {
-                    fatalError()
-                }
-                break
-            }
-        }
-        
+        let buttons = parseButtons()
         var results = Set<Int>()
         
         for button in buttons {
@@ -76,7 +48,48 @@ struct Day05: AdventDay {
     }
     
     func part2() -> Any {
-        false
+        let buttons = parseButtons()
+        let semaphore = DispatchSemaphore(value: 0)
+        final class ResultBox: @unchecked Sendable {
+            var cache = Set<Int>()
+        }
+        
+        let box = ResultBox()
+            
+        let thread = Thread {
+            var localCache = Set<Int>()
+            self.pressButtons(input: 0, buttons: buttons, cache: &localCache)
+            box.cache = localCache
+            semaphore.signal()
+        }
+        
+        thread.stackSize = 3 * 1024 * 1024
+        thread.start()
+        
+        semaphore.wait()
+        
+        var sum = 0
+        for result in box.cache {
+            sum += result
+        }
+        return sum
+    }
+    
+    private func pressButtons(input: Int, buttons: [Button], cache: inout Set<Int>) {
+        if cache.contains(input) {
+            return
+        }
+        var results = Set<Int>()
+        for button in buttons {
+            let result = press(button: button, input)
+            if result < 10000 {
+                results.insert(result)
+            }
+        }
+        cache.insert(input)
+        for result in results {
+            pressButtons(input: result, buttons: buttons, cache: &cache)
+        }
     }
     
     private func press(button: Button, _ input: Int) -> Int {
@@ -110,6 +123,39 @@ struct Day05: AdventDay {
         }
         
         return pressResult
+    }
+    
+    private func parseButtons() -> [Button] {
+        var buttons: [Button] = []
+        for raw in buttonsRaw {
+            switch raw.filter({ $0 != "\n" }) {
+            case "[oct]":
+                buttons.append(.oct)
+            case "[bksp]":
+                buttons.append(.bksp)
+            default:
+                if raw.count == 3 {
+                    buttons.append(.number(value: Int(raw.dropFirst().dropLast())!))
+                } else if raw.count == 6 {
+                    buttons.append(.move(
+                        left: raw[1].wholeNumberValue!,
+                        right: raw[4].wholeNumberValue!
+                    ))
+                } else if raw.count == 4 {
+                    if raw[1] == "*" {
+                        buttons.append(.multiply(value: raw[2].wholeNumberValue!))
+                    } else if raw[1] == "/" {
+                        buttons.append(.divide(value: raw[2].wholeNumberValue!))
+                    } else {
+                        fatalError()
+                    }
+                } else {
+                    fatalError()
+                }
+                break
+            }
+        }
+        return buttons
     }
 }
 

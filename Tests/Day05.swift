@@ -14,7 +14,7 @@ struct Day05Tests {
     }
     
     @Test func testPart2() async throws {
-        let challenge = Day02(data: testData)
-        #expect(String(describing: challenge.part2()) == "55")
+        let challenge = Day05(data: testData)
+        #expect(String(describing: challenge.part2()) == "35332647")
     }
 }
